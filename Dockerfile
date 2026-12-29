@@ -24,4 +24,4 @@ COPY --chown=user:user . .
 RUN mkdir -p data static/uploads static/gradcam
 
 EXPOSE 7860
-CMD ["sh", "-c", "gunicorn wsgi:application --bind 0.0.0.0:${PORT:-7860} --workers 1 --threads 4 --timeout 120"]
+CMD ["gunicorn", "wsgi:application", "-c", "gunicorn.conf.py"]
