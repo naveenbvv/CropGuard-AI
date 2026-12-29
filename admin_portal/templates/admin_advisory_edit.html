@@ -1,0 +1,33 @@
+{% extends "admin_base.html" %}
+{% block content %}
+<div class="page-head">
+  <h1>Edit Advisory: {{ adv.crop }} &mdash; {{ adv.disease }}</h1>
+  <a href="{{ url_for('advisories') }}" class="btn">&larr; Back to Advisories</a>
+</div>
+
+<section class="card">
+  <form method="POST">
+    <div class="field">
+      <label for="pathogen_type">Pathogen Type</label>
+      <input type="text" id="pathogen_type" name="pathogen_type" value="{{ adv.pathogen_type }}" required>
+    </div>
+    <div class="field">
+      <label for="symptoms">Observed Symptoms</label>
+      <textarea id="symptoms" name="symptoms" rows="3" required>{{ adv.symptoms }}</textarea>
+    </div>
+    <div class="field">
+      <label for="treatment_guidance">Treatment Guidance (one item per line)</label>
+      <textarea id="treatment_guidance" name="treatment_guidance" rows="4">{{ data.treatment_guidance | join('\n') }}</textarea>
+    </div>
+    <div class="field">
+      <label for="preventive_measures">Preventive Measures (one item per line)</label>
+      <textarea id="preventive_measures" name="preventive_measures" rows="4">{{ data.preventive_measures | join('\n') }}</textarea>
+    </div>
+    <div class="field">
+      <label for="pesticide_suggestions">Recommended Medicines / Fungicides (one item per line)</label>
+      <textarea id="pesticide_suggestions" name="pesticide_suggestions" rows="4">{{ data.pesticide_suggestions | join('\n') }}</textarea>
+    </div>
+    <button type="submit" class="btn btn-primary">Save Changes to Database</button>
+  </form>
+</section>
+{% endblock %}

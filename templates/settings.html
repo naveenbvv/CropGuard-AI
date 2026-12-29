@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}{{ ui.nav_settings }} &mdash; {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="settings-grid">
+  <section class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.8rem;">
+      <h2 style="margin:0;">Account &amp; Farm Location</h2>
+      <span class="badge badge-healthy">Farmer ID: {{ current_user.farmer_uid }}</span>
+    </div>
+
+    <form action="{{ url_for('settings') }}" method="POST" class="stack-form">
+      <input type="hidden" name="action" value="profile">
+
+      <div class="form-row-2">
+        <div class="field">
+          <label for="full_name">Name</label>
+          <input type="text" id="full_name" name="full_name" value="{{ current_user.full_name }}" required>
+        </div>
+        <div class="field">
+          <label for="preferred_language">Language</label>
+          <select id="preferred_language" name="preferred_language">
+            {% for lang in supported_languages %}
+            <option value="{{ lang }}" {% if current_user.preferred_language == lang %}selected{% endif %}>{{ lang }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row-2">
+        <div class="field">
+          <label for="state_name">State</label>
+          <select id="state_name" name="state_name">
+            {% for st in indian_states %}
+            <option value="{{ st }}" {% if current_user.state_name == st %}selected{% endif %}>{{ st }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="district_select">District</label>
+          <select id="district_select" name="district_select">
+            <option value="">-- Select Karnataka District --</option>
+            {% for d in karnataka_districts %}
+            <option value="{{ d }}" {% if current_user.district_name == d %}selected{% endif %}>{{ d }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row-2">
+        <div class="field">
+          <label for="district_custom">Other District (Outside Karnataka)</label>
+          <input type="text" id="district_custom" name="district_custom"
+                 value="{{ current_user.district_name if current_user.district_name not in karnataka_districts else '' }}"
+                 placeholder="Optional">
+        </div>
+        <div class="field">
+          <label for="default_crop_filter">Default Crop</label>
+          <select id="default_crop_filter" name="default_crop_filter">
+            <option value="">Auto-Detect (All 14)</option>
+            {% for crop in supported_crops %}
+            <option value="{{ crop }}" {% if user_settings.default_crop_filter == crop %}selected{% endif %}>{{ crop_label(crop) }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <label class="checkbox-label">
+        <input type="checkbox" name="enable_gradcam" {% if user_settings.enable_gradcam %}checked{% endif %}>
+        <span>Show Grad-CAM disease highlight heatmap</span>
+      </label>
+
+      <input type="hidden" name="confidence_threshold" value="{{ (user_settings.confidence_threshold * 100)|int }}">
+      <input type="hidden" name="farm_location" value="{{ current_user.farm_location or '' }}">
+
+      <button type="submit" class="btn btn-primary" style="align-self:flex-start;">Save Changes</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Security</h2>
+    <p class="small muted" style="margin-top:0;">Email: <strong>{{ current_user.email }}</strong></p>
+    <form action="{{ url_for('settings') }}" method="POST" class="stack-form">
+      <input type="hidden" name="action" value="password">
+      <div class="field">
+        <label for="current_password">Current Password</label>
+        <input type="password" id="current_password" name="current_password" required>
+      </div>
+      <div class="field">
+        <label for="new_password">New Password</label>
+        <input type="password" id="new_password" name="new_password" minlength="6" required>
+      </div>
+      <button type="submit" class="btn btn-outline">Change Password</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

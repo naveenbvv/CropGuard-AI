@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}{{ ui.nav_schemes }} &mdash; {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="hero-card compact">
+  <div>
+    <span class="eyebrow">Karnataka &amp; All-India Farmer Support</span>
+    <h1>Karnataka Schemes &amp; District KVK Directory</h1>
+    <p class="hero-desc">
+      Explore key Karnataka state and national agricultural schemes, plus all 31 Karnataka districts with local crop focus and live weather shortcuts.
+    </p>
+  </div>
+</section>
+
+<section class="card" style="margin-bottom:1.3rem;">
+  <div class="table-header">
+    <h2>Agricultural Welfare &amp; Insurance Schemes (ಕೃಷಿ ಯೋಜನೆಗಳು)</h2>
+    <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+      <a href="{{ url_for('schemes') }}" class="btn btn-sm {{ 'btn-primary' if not scope_q else 'btn-outline' }}">All</a>
+      <a href="{{ url_for('schemes', scope='Karnataka') }}" class="btn btn-sm {{ 'btn-primary' if scope_q == 'Karnataka' else 'btn-outline' }}">Karnataka Focus</a>
+      <a href="{{ url_for('schemes', scope='All India') }}" class="btn btn-sm {{ 'btn-primary' if scope_q == 'All India' else 'btn-outline' }}">All India</a>
+    </div>
+  </div>
+
+  <div class="kb-grid">
+    {% for s in schemes %}
+    <article class="card scheme-card">
+      <div class="kb-card-head">
+        <div>
+          <span class="kb-crop">{{ s.scope }} &bull; {{ s.category }}</span>
+          <h3>{{ s.name }}</h3>
+          <p class="small" style="color:var(--primary-mid); margin:0 0 0.4rem; font-weight:600;">{{ s.kannada_name }}</p>
+        </div>
+      </div>
+      <p class="small"><strong>Benefit:</strong> {{ s.benefit }}</p>
+      <p class="small muted"><strong>Eligibility:</strong> {{ s.eligibility }}</p>
+      <a href="{{ s.portal }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">Official Portal &rarr;</a>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="card">
+  <div class="table-header">
+    <div>
+      <h2 style="margin-bottom:0.15rem;">Karnataka All 31 Districts &amp; KVK Contacts</h2>
+      <p class="muted small" style="margin:0;">Click "Check Weather" for any district or search by district/crop.</p>
+    </div>
+    <form method="GET" action="{{ url_for('schemes') }}" style="display:flex; gap:0.45rem;">
+      <input type="search" name="district" value="{{ district_q }}" class="search-input" placeholder="Search district or crop (e.g., Kolar, Tomato)...">
+      <button type="submit" class="btn btn-primary btn-sm">Search</button>
+    </form>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>District</th>
+          <th>Agro Zone</th>
+          <th>Major Focus Crops</th>
+          <th>Local KVK / Advisory Center</th>
+          <th>Live Weather</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in districts %}
+        <tr>
+          <td><strong>{{ d.district }}</strong></td>
+          <td class="small">{{ d.region }}</td>
+          <td class="small">{{ d.focus_crops }}</td>
+          <td class="small">{{ d.kvk }}</td>
+          <td>
+            <a href="{{ url_for('tools', location=d.district ~ ', Karnataka, India') }}" class="btn btn-outline btn-sm">Weather &rarr;</a>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="muted">No district matched your search.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

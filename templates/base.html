@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}{{ app_name }} &mdash; {{ app_tagline }}{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v=static_v) }}">
+</head>
+<body class="{% block body_class %}{% if current_user.is_authenticated %}app-shell-body{% endif %}{% endblock %}">
+  {% if current_user.is_authenticated %}
+  <div class="app-shell">
+    <aside class="app-sidebar" id="appSidebar">
+      <a href="{{ url_for('index') }}" class="sidebar-brand">
+        <span class="brand-badge" aria-hidden="true">🌿</span>
+        <div>
+          <span class="brand-title">{{ app_name }}</span>
+          <span class="brand-sub">Smart Farm Advisory</span>
+        </div>
+      </a>
+
+      <nav class="sidebar-nav" aria-label="Main navigation">
+        <a href="{{ url_for('index') }}" class="{% if request.endpoint in ['index', 'predict', 'view_scan'] %}active{% endif %}"><span>🍃</span>{{ ui.nav_scanner }}</a>
+        <a href="{{ url_for('assistant') }}" class="{% if request.endpoint == 'assistant' %}active{% endif %}"><span>🤖</span>{{ ui.nav_chatbot }}</a>
+        <a href="{{ url_for('history') }}" class="{% if request.endpoint == 'history' %}active{% endif %}"><span>🕘</span>{{ ui.nav_history }}</a>
+        <a href="{{ url_for('crops') }}" class="{% if request.endpoint == 'crops' %}active{% endif %}"><span>📚</span>{{ ui.nav_library }}</a>
+        <a href="{{ url_for('tools') }}" class="{% if request.endpoint == 'tools' %}active{% endif %}"><span>🧰</span>{{ ui.nav_tools }}</a>
+        <a href="{{ url_for('schemes') }}" class="{% if request.endpoint == 'schemes' %}active{% endif %}"><span>🏛️</span>{{ ui.nav_schemes }}</a>
+        <a href="{{ url_for('metrics') }}" class="{% if request.endpoint == 'metrics' %}active{% endif %}"><span>📊</span>{{ ui.nav_insights }}</a>
+        <a href="{{ url_for('settings') }}" class="{% if request.endpoint == 'settings' %}active{% endif %}"><span>⚙️</span>{{ ui.nav_settings }}</a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-farmer-card">
+          <span class="uid-tag">{{ current_user.farmer_uid or 'FARMER' }}</span>
+          <strong>{{ current_user.full_name }}</strong>
+          <span class="small">{{ current_user.district_name or current_user.state_name or 'India' }}</span>
+        </div>
+        <form action="{{ url_for('logout') }}" method="POST" style="margin:0;">
+          <button type="submit" class="btn-sidebar-logout">{{ ui.sign_out }}</button>
+        </form>
+      </div>
+    </aside>
+
+    <div class="app-workspace">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="menu-toggle-btn" id="sidebarToggleBtn" aria-label="Toggle Menu">☰</button>
+          <span class="topbar-title">{{ app_name }}</span>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" id="animToggleBtn" class="topbar-chip-btn" title="Toggle UI & Voice Animations">✨ Animations: ON</button>
+          <form action="{{ url_for('set_language') }}" method="POST" class="topbar-lang" aria-label="Language switcher">
+            <select name="language" onchange="this.form.submit()" aria-label="Language">
+              <option value="English" {% if active_language == 'English' %}selected{% endif %}>English</option>
+              <option value="Kannada" {% if active_language == 'Kannada' %}selected{% endif %}>ಕನ್ನಡ</option>
+              <option value="Kannada + English" {% if active_language == 'Kannada + English' %}selected{% endif %}>ಕನ್ನಡ + English</option>
+            </select>
+          </form>
+        </div>
+      </header>
+
+      <main class="workspace-main">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            <div class="flash-stack">
+              {% for category, msg in messages %}
+                <div class="alert alert-{{ 'error' if category == 'error' else ('warning' if category == 'warning' else 'success') }}" role="alert">
+                  {{ msg }}
+                </div>
+              {% endfor %}
+            </div>
+          {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+  {% else %}
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="{{ url_for('login') }}" class="brand">
+        <span class="brand-badge" aria-hidden="true">🌿</span>
+        <div>
+          <span class="brand-title">{{ app_name }}</span>
+          <span class="brand-sub">{{ app_tagline }}</span>
+        </div>
+      </a>
+      <nav class="nav-links" aria-label="Authentication navigation">
+        <a href="{{ url_for('login') }}" class="{% if request.endpoint == 'login' %}active{% endif %}">Sign In</a>
+        <a href="{{ url_for('register') }}" class="{% if request.endpoint == 'register' %}active{% endif %}">Create Account</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-stack">
+          {% for category, msg in messages %}
+            <div class="alert alert-{{ 'error' if category == 'error' else ('warning' if category == 'warning' else 'success') }}" role="alert">
+              {{ msg }}
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {{ self.content() }}
+  </main>
+  {% endif %}
+
+  <script src="{{ url_for('static', filename='js/main.js', v=static_v) }}"></script>
+</body>
+</html>

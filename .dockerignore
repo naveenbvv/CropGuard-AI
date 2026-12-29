@@ -1,0 +1,12 @@
+.venv/
+.git/
+.vscode/
+.env
+data/
+__pycache__/
+*.pyc
+.mplconfig/
+static/uploads/*
+static/gradcam/*
+!static/uploads/.gitkeep
+!static/gradcam/.gitkeep

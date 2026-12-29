@@ -1,0 +1,253 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="hero-farmer-card">
+  <div class="hero-farmer-copy">
+    <span class="eyebrow">{{ ui.hero_eyebrow }}</span>
+    <h1>{{ ui.hero_title }}</h1>
+    <div class="hero-badges-row">
+      <span class="hero-pill">🌱 14 Supported Crops</span>
+      <span class="hero-pill">🔬 38 Leaf Conditions</span>
+      <span class="hero-pill">📱 USB + Mobile Ready</span>
+    </div>
+  </div>
+  <div class="hero-farmer-media">
+    <img src="{{ url_for('static', filename='images/indian_farmer_hero.png') }}"
+         alt="Indian rural farmer inspecting healthy green crops"
+         onerror="this.style.display='none'">
+  </div>
+</section>
+
+{% if not model_ready %}
+<div class="alert alert-warning">
+  <strong>Model Initializing:</strong> Leaf detection model is not ready yet.
+</div>
+{% endif %}
+
+{% if error %}
+<div class="alert alert-error" role="alert">
+  <strong>Upload Error:</strong> {{ error }}
+</div>
+{% endif %}
+
+<div id="scanLoadingOverlay" class="scan-overlay hidden" aria-hidden="true">
+  <div class="scan-loader-box">
+    <div class="spinner-ring"></div>
+    <strong>Analyzing Leaf...</strong>
+    <span class="small muted">Identifying crop, disease &amp; medicines</span>
+  </div>
+</div>
+
+<div class="dashboard-grid">
+  <!-- Left: Clean Dual-Mode Leaf Scanner -->
+  <section class="card upload-card">
+    <div class="scanner-header">
+      <h2 style="margin:0;">{{ ui.scan_card_title }}</h2>
+      <div class="mode-tabs" role="tablist">
+        <button type="button" class="mode-tab active" data-mode="upload">📁 Upload</button>
+        <button type="button" class="mode-tab" data-mode="usb">📱 USB / Mobile</button>
+      </div>
+    </div>
+
+    <!-- USB / Mobile Camera Panel -->
+    <div id="usbScannerPanel" class="usb-panel hidden">
+      <div class="usb-box">
+        <div class="usb-head">
+          <strong>Live USB / Phone Camera</strong>
+          <span class="small muted">DroidCam, Iriun, Camo, Phone Link, or Webcam</span>
+        </div>
+        <div class="usb-controls">
+          <select id="usbCameraSelect" class="select-input" style="flex:1;">
+            <option value="">Click "Detect Cameras"</option>
+          </select>
+          <button type="button" class="btn btn-outline btn-sm" id="detectCamBtn">Detect</button>
+          <button type="button" class="btn btn-primary btn-sm" id="startCamBtn">Start</button>
+        </div>
+        <div id="usbVideoWrap" class="usb-video-wrap hidden">
+          <video id="usbVideo" autoplay playsinline muted></video>
+          <div class="usb-capture-bar">
+            <button type="button" class="btn btn-primary" id="captureCamBtn">📸 Capture Leaf</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="stopCamBtn">Stop</button>
+          </div>
+        </div>
+        <p id="usbCamStatus" class="small muted" style="margin:0.4rem 0 0;"></p>
+      </div>
+
+      <div class="usb-box" style="margin-top:0.75rem;">
+        <strong>Phone USB Storage / Pull Photo</strong>
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-top:0.45rem;">
+          <button type="button" class="btn btn-outline btn-sm" id="browseUsbBtn">📂 Browse Phone USB</button>
+          <button type="button" class="btn btn-outline btn-sm" id="adbPullBtn" data-endpoint="{{ url_for('usb_adb_latest') }}">⚡ Pull Latest USB Photo</button>
+        </div>
+        <p id="usbPullStatus" class="small muted" style="margin:0.4rem 0 0;"></p>
+      </div>
+
+      {% if mobile_urls %}
+      <div class="usb-box" style="margin-top:0.75rem;">
+        <strong>Phone Browser Camera (USB Tethering / Wi-Fi)</strong>
+        <div style="display:flex; gap:0.4rem; flex-wrap:wrap; margin-top:0.35rem;">
+          {% for u in mobile_urls %}
+          <code style="background:#fff; padding:0.2rem 0.5rem; border-radius:6px; border:1px solid var(--border);">{{ u }}</code>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+
+    <form id="uploadForm" action="{{ url_for('predict') }}" method="POST" enctype="multipart/form-data">
+      <div class="field" style="margin-bottom:0.85rem;">
+        <label for="cropFilter">{{ ui.crop_filter_label }}</label>
+        <select id="cropFilter" name="crop_filter" class="select-input full-width">
+          <option value="">{{ ui.crop_auto }}</option>
+          {% for crop in supported_crops %}
+          <option value="{{ crop }}" {% if settings and settings.default_crop_filter == crop %}selected{% endif %}>
+            {{ crop_label(crop) }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <label for="leafInput" class="drop-zone" id="dropZone">
+        <input type="file" id="leafInput" name="leaf_image" accept="image/*" capture="environment" hidden>
+        <div id="dropPlaceholder" class="drop-placeholder">
+          <div class="drop-icon">🍃</div>
+          <p class="drop-title">{{ ui.drop_title }}</p>
+          <p class="muted small">{{ ui.drop_hint }}</p>
+        </div>
+        <div id="previewBox" class="preview-box hidden">
+          <img id="previewImg" src="" alt="Selected leaf preview">
+          <p id="previewName" class="muted small"></p>
+        </div>
+      </label>
+
+      <div id="cropperPanel" class="cropper-panel hidden">
+        <div class="cropper-head">
+          <strong>Crop Around Single Leaf</strong>
+          <button type="button" class="btn btn-outline btn-sm" id="resetCropBtn">Reset</button>
+        </div>
+        <div class="cropper-canvas-wrap">
+          <canvas id="cropCanvas"></canvas>
+        </div>
+        <div class="cropper-actions">
+          <button type="button" class="btn btn-outline btn-sm" id="applyCropBtn">Apply Crop</button>
+          <span id="cropStatus" class="muted small"></span>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary" id="submitBtn" {% if not model_ready %}disabled{% endif %}>
+          {{ ui.analyze_btn }}
+        </button>
+        <button type="button" class="btn btn-ghost" id="clearBtn">{{ ui.clear_btn }}</button>
+      </div>
+    </form>
+
+    {% if recent_scans %}
+    <div class="recent-strip">
+      <div class="recent-head">
+        <h3>{{ ui.nav_history }}</h3>
+        <a href="{{ url_for('history') }}" class="small">All &rarr;</a>
+      </div>
+      <div class="recent-list">
+        {% for s in recent_scans %}
+        <a href="{{ url_for('view_scan', scan_id=s.id) }}" class="recent-row">
+          <img src="{{ url_for('static', filename='uploads/' ~ s.image_filename) }}" alt="{{ s.disease_name }}">
+          <div>
+            <strong>{{ crop_label(s.crop_name) }} &mdash; {{ s.disease_name }}</strong>
+            <span class="muted small">{{ s.confidence }}% &bull; {{ s.created_at.strftime('%d %b, %H:%M') }}</span>
+          </div>
+          <span class="badge {{ 'badge-healthy' if s.is_healthy else 'badge-disease' }}">
+            {{ 'Healthy' if s.is_healthy else 'Disease' }}
+          </span>
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </section>
+
+  <!-- Right: Live Weather + 14 Crops + Colorful Wispr-Flow AI Chatbot -->
+  <div class="right-stack">
+    <section class="card weather-mini {{ 'weather-' ~ weather.spray_level if weather and weather.available else '' }}">
+      {% if weather and weather.available %}
+      <div class="weather-head">
+        <div>
+          <span class="eyebrow">Live Farm Weather &bull; {{ weather.location }}</span>
+          <h3 style="margin:0.15rem 0; display:flex; align-items:center; gap:0.4rem;">
+            <span>{{ weather.icon }}</span>
+            <span>{{ weather.condition }} &bull; {{ weather.temp_c }}°C</span>
+          </h3>
+        </div>
+        <div style="display:flex; gap:0.4rem; align-items:center;">
+          <span class="badge {{ 'badge-disease' if weather.is_raining else 'badge-healthy' }}">{{ weather.rain_status_text }}</span>
+          <a href="{{ url_for('tools') }}" class="btn btn-outline btn-sm">Toolkit</a>
+        </div>
+      </div>
+      <div class="weather-metrics">
+        <span>☁️ {{ weather.cloud_cover }}%</span>
+        <span>💧 {{ weather.humidity }}%</span>
+        <span>🌬 {{ weather.wind_kmh }} km/h</span>
+        <span>🌧 {{ weather.max_rain_prob_24h }}% rain</span>
+      </div>
+      <p class="small" style="margin:0.45rem 0 0;"><strong>{{ weather.spray_status }}</strong></p>
+      {% else %}
+      <div class="weather-head">
+        <span class="small muted">{{ weather.reason if weather else 'Weather unavailable offline.' }}</span>
+        <a href="{{ url_for('tools') }}" class="btn btn-outline btn-sm">Check Weather</a>
+      </div>
+      {% endif %}
+    </section>
+
+    <section class="card chatbot-colorful-card">
+      <div class="chatbot-colorful-head">
+        <div>
+          <h2 style="margin:0; color:#fff;">🤖 {{ ui.chatbot_title }}</h2>
+          <span class="small" style="color:#d1fae5;">Ask by typing or use Wispr Voice</span>
+        </div>
+        <a href="{{ url_for('assistant') }}" class="btn btn-sm" style="background:rgba(255,255,255,0.2); color:#fff; border:none;">Full Chat &rarr;</a>
+      </div>
+
+      <!-- Wispr Flow Voice Recording Toggle Bar -->
+      <div class="wispr-dock" id="voiceBar" data-lang="{{ active_language }}">
+        <button type="button" id="wisprToggleBtn" class="wispr-pill" aria-pressed="false" {% if not ai_ready %}disabled{% endif %}>
+          <span class="wispr-dot"></span>
+          <span class="wispr-bars" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></span>
+          <span id="wisprBtnText">🎙 Tap to Speak</span>
+        </button>
+        <div class="wispr-controls-right">
+          <button type="button" class="wispr-mini-btn" id="autoVoiceToggle" aria-pressed="false">🔇 Voice Reply</button>
+          <button type="button" class="wispr-mini-btn hidden" id="stopSpeakBtn">⏹ Stop</button>
+        </div>
+      </div>
+      <p id="voiceStateText" class="wispr-live-transcript muted small hidden"></p>
+
+      <div id="chatLog" class="chat-log compact-chat">
+        {% if general_chats %}
+          {% for msg in general_chats %}
+          <div class="chat-bubble chat-{{ msg.role }}">
+            <span class="chat-role">{{ 'You' if msg.role == 'user' else 'CropGuard AI' }}</span>
+            <div class="chat-text" data-raw="{{ msg.message }}">{{ msg.message }}</div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <p class="muted small" id="chatEmpty">Tap <strong>🎙 Tap to Speak</strong>, speak your question, then tap again to stop &amp; send!</p>
+        {% endif %}
+      </div>
+
+      <form id="chatForm" data-endpoint="{{ url_for('general_chat') }}" data-lang="{{ active_language }}" class="chat-input-row">
+        <input type="text" id="chatInput" placeholder="{{ ui.chatbot_placeholder }}" {% if not ai_ready %}disabled{% endif %}>
+        <button type="submit" class="btn btn-primary" id="chatSendBtn" data-label="{{ ui.send_btn }}" {% if not ai_ready %}disabled{% endif %}>{{ ui.send_btn }}</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2 style="margin-bottom:0.4rem;">{{ ui.supported_title }}</h2>
+      <div class="supported-crops-pills">
+        {% for item in crop_summary %}
+        <span class="crop-pill-badge">{{ item.display_name }}</span>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

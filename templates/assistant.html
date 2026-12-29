@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}{{ ui.chatbot_title }} &mdash; {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="assistant-layout">
+  <section class="card chatbot-colorful-card" style="padding:0; overflow:hidden;">
+    <div class="chatbot-colorful-head" style="padding:1.15rem 1.35rem; margin:0; border-radius:0;">
+      <div>
+        <span class="eyebrow" style="color:#fef08a;">Voice &amp; Text Agronomist</span>
+        <h1 style="margin:0.15rem 0 0; font-size:1.35rem; color:#fff;">🤖 {{ ui.chatbot_title }}</h1>
+      </div>
+      <form action="{{ url_for('clear_general_chat') }}" method="POST" style="margin:0;">
+        <button type="submit" class="btn btn-sm" style="background:rgba(255,255,255,0.2); color:#fff; border:none;">Clear Chat</button>
+      </form>
+    </div>
+
+    <div style="padding:1.15rem 1.35rem;">
+      <!-- Wispr Flow Voice Recording Toggle -->
+      <div class="wispr-dock" id="voiceBar" data-lang="{{ active_language }}">
+        <button type="button" id="wisprToggleBtn" class="wispr-pill" aria-pressed="false" {% if not ai_ready %}disabled{% endif %}>
+          <span class="wispr-dot"></span>
+          <span class="wispr-bars" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></span>
+          <span id="wisprBtnText">🎙 Tap to Speak (Wispr Mode)</span>
+        </button>
+        <div class="wispr-controls-right">
+          <button type="button" class="wispr-mini-btn" id="autoVoiceToggle" aria-pressed="false">🔇 Auto-Speak: OFF</button>
+          <button type="button" class="wispr-mini-btn hidden" id="stopSpeakBtn">⏹ Stop</button>
+        </div>
+      </div>
+      <p id="voiceStateText" class="wispr-live-transcript muted small hidden"></p>
+
+      <div id="chatLog" class="chat-log tall-chat">
+        {% if chats %}
+          {% for msg in chats %}
+          <div class="chat-bubble chat-{{ msg.role }}">
+            <span class="chat-role">{{ 'You' if msg.role == 'user' else 'CropGuard AI' }}</span>
+            <div class="chat-text" data-raw="{{ msg.message }}">{{ msg.message }}</div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <p class="muted small" id="chatEmpty">
+            Ask about leaf diseases, medicines, or crop care in English or ಕನ್ನಡ. Tap <strong>🎙 Tap to Speak</strong> to record and tap again to auto-send!
+          </p>
+        {% endif %}
+      </div>
+
+      <div class="quick-prompts">
+        <button type="button" class="prompt-pill chip-green" data-prompt="Tomato Early Blight medicine and steps?">🍅 Tomato Early Blight</button>
+        <button type="button" class="prompt-pill chip-amber" data-prompt="Potato Late Blight emergency treatment?">🥔 Potato Late Blight</button>
+        <button type="button" class="prompt-pill chip-teal" data-prompt="ಟೊಮೆಟೊ ಎಲೆ ಸುರುಳಿ ರೋಗಕ್ಕೆ ಏನು ಮಾಡಬೇಕು?">🌱 ಟೊಮೆಟೊ ಸಲಹೆ</button>
+        <button type="button" class="prompt-pill chip-purple" data-prompt="Apple Scab fungicide & care in simple English?">🍎 Apple Scab Care</button>
+      </div>
+
+      <form id="chatForm" data-endpoint="{{ url_for('general_chat') }}" data-lang="{{ active_language }}" class="chat-input-row">
+        <input type="text" id="chatInput" placeholder="{{ ui.chatbot_placeholder }}" {% if not ai_ready %}disabled{% endif %}>
+        <button type="submit" class="btn btn-primary" id="chatSendBtn" data-label="{{ ui.send_btn }}" {% if not ai_ready %}disabled{% endif %}>{{ ui.send_btn }}</button>
+      </form>
+    </div>
+  </section>
+
+  <aside class="card">
+    <h2 style="margin-bottom:0.4rem;">14 Supported Crops</h2>
+    <div class="supported-crops-pills">
+      {% for item in crop_summary %}
+      <span class="crop-pill-badge">{{ item.display_name }}</span>
+      {% endfor %}
+    </div>
+  </aside>
+</div>
+{% endblock %}

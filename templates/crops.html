@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Crop Library &mdash; {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="hero-card compact">
+  <div>
+    <span class="eyebrow">Agronomic Knowledge Base</span>
+    <h1>Supported Crops &amp; Disease Reference</h1>
+    <p class="hero-desc">
+      Browse all {{ entries|length }} supported crop leaf &amp; disease classes with symptoms, medicine categories, treatment, and prevention steps.
+    </p>
+  </div>
+</section>
+
+<div class="filter-bar card">
+  <input type="search" id="kbSearch" class="search-input" placeholder="Search disease, pathogen, or symptoms...">
+  <select id="kbCropFilter" class="select-input" aria-label="Filter by crop">
+    <option value="">All Crops ({{ unique_crops|length }})</option>
+    {% for crop in unique_crops %}
+    <option value="{{ crop }}">{{ crop }}</option>
+    {% endfor %}
+  </select>
+</div>
+
+<div class="kb-grid" id="kbGrid">
+  {% for entry in entries %}
+  <article class="card kb-card" data-crop="{{ entry.crop }}" data-search="{{ (entry.crop ~ ' ' ~ entry.disease ~ ' ' ~ entry.pathogen_type ~ ' ' ~ entry.symptoms)|lower }}">
+    <div class="kb-card-head">
+      <div>
+        <span class="kb-crop">{{ entry.crop }}</span>
+        <h3>{{ entry.disease }}</h3>
+      </div>
+      {% if entry.is_healthy %}
+      <span class="badge badge-healthy">Healthy</span>
+      {% else %}
+      <span class="badge badge-disease">{{ entry.pathogen_type.split('(')[0].strip() }}</span>
+      {% endif %}
+    </div>
+    <p class="muted small"><strong>Symptoms:</strong> {{ entry.symptoms }}</p>
+    <details>
+      <summary>View treatment, prevention &amp; medicines</summary>
+      <div class="kb-details">
+        <h4>Immediate Treatment</h4>
+        <ul>
+          {% for t in entry.treatment_guidance %}
+          <li>{{ t }}</li>
+          {% endfor %}
+        </ul>
+        <h4>Preventive Measures</h4>
+        <ul>
+          {% for p in entry.preventive_measures %}
+          <li>{{ p }}</li>
+          {% endfor %}
+        </ul>
+        <h4>Recommended Medicines / Fungicides</h4>
+        <ul>
+          {% for c in entry.pesticide_suggestions %}
+          <li>{{ c }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </details>
+  </article>
+  {% endfor %}
+</div>
+{% endblock %}

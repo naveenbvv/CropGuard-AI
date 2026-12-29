@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}My Scan History &mdash; {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="hero-card compact">
+  <div>
+    <span class="eyebrow">Personal Records</span>
+    <h1>My Leaf Scan History</h1>
+    <p class="hero-desc">Review past leaf diagnoses, Grad-CAM heatmaps, medicine guidance, and AI Agronomist conversations.</p>
+  </div>
+</section>
+
+<form method="GET" action="{{ url_for('history') }}" class="filter-bar card">
+  <select name="crop" class="select-input">
+    <option value="">All Crops</option>
+    {% for crop in supported_crops %}
+    <option value="{{ crop }}" {% if crop_q == crop %}selected{% endif %}>{{ crop }}</option>
+    {% endfor %}
+  </select>
+  <select name="status" class="select-input">
+    <option value="">All Statuses</option>
+    <option value="diseased" {% if status_q == 'diseased' %}selected{% endif %}>Disease Detected</option>
+    <option value="healthy" {% if status_q == 'healthy' %}selected{% endif %}>Healthy</option>
+  </select>
+  <button type="submit" class="btn btn-primary">Filter</button>
+  <a href="{{ url_for('history') }}" class="btn btn-ghost">Reset</a>
+</form>
+
+{% if scans %}
+<div class="history-grid">
+  {% for scan in scans %}
+  <article class="card history-card">
+    <img src="{{ url_for('static', filename='uploads/' ~ scan.image_filename) }}" alt="{{ scan.disease_name }}" class="history-thumb">
+    <div class="history-body">
+      <div class="kb-card-head">
+        <div>
+          <span class="kb-crop">{{ scan.crop_name }}</span>
+          <h3>{{ scan.disease_name }}</h3>
+        </div>
+        <span class="badge {{ 'badge-healthy' if scan.is_healthy else 'badge-disease' }}">
+          {{ scan.confidence }}%
+        </span>
+      </div>
+      <p class="muted small">{{ scan.created_at.strftime('%d %b %Y, %H:%M') }}</p>
+      {% if scan.user_notes %}
+      <p class="small"><strong>Note:</strong> {{ scan.user_notes }}</p>
+      {% endif %}
+      <div class="history-actions">
+        <a href="{{ url_for('view_scan', scan_id=scan.id) }}" class="btn btn-primary btn-sm">Open Report &amp; AI Chat</a>
+        <form action="{{ url_for('delete_scan', scan_id=scan.id) }}" method="POST" onsubmit="return confirm('Delete this scan record?');">
+          <button type="submit" class="btn btn-outline btn-sm">Delete</button>
+        </form>
+      </div>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card empty-result">
+  <h3>No scans recorded yet</h3>
+  <p class="muted">Upload your first leaf photo to see your diagnosis history here.</p>
+  <a href="{{ url_for('index') }}" class="btn btn-primary">Go to Leaf Scanner</a>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,109 @@
+{% extends "admin_base.html" %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Operations Overview</h1>
+    <p class="muted small">Live telemetry from CropGuard AI database (<code>cropguard.db</code>)</p>
+  </div>
+  <a href="{{ url_for('export_scans_csv') }}" class="btn btn-primary">Export All Scans (CSV)</a>
+</div>
+
+<section class="kpi-grid">
+  <div class="kpi">
+    <span>Registered Users</span>
+    <strong>{{ stats.total_users }}</strong>
+    <span class="small">{{ stats.active_users }} active accounts</span>
+  </div>
+  <div class="kpi">
+    <span>Total Leaf Scans</span>
+    <strong>{{ stats.total_scans }}</strong>
+    <span class="small">{{ stats.diseased_scans }} diseased &bull; {{ stats.healthy_scans }} healthy</span>
+  </div>
+  <div class="kpi">
+    <span>Avg Model Confidence</span>
+    <strong>{{ stats.avg_confidence }}%</strong>
+    <span class="small">{{ stats.low_conf_scans }} low-confidence scans</span>
+  </div>
+  <div class="kpi">
+    <span>AI Agronomist Chats</span>
+    <strong>{{ stats.total_chats }}</strong>
+    <span class="small">{{ stats.total_advisories }} advisory entries</span>
+  </div>
+</section>
+
+{% if model_metrics %}
+<div class="card">
+  <h2>Connected ML Model Summary</h2>
+  <p class="small">
+    <strong>Architecture:</strong> {{ model_metrics.architecture }} &bull;
+    <strong>Unseen Overall Accuracy:</strong> {{ (model_metrics.accuracy * 100)|round(2) }}%
+    {% if model_metrics.get('real_world_test_accuracy') is not none %}
+    &bull; <strong>Real-World PlantDoc Accuracy:</strong> {{ (model_metrics.real_world_test_accuracy * 100)|round(2) }}%
+    {% endif %}
+    &bull; <strong>Classes:</strong> {{ model_metrics.num_classes }}
+  </p>
+</div>
+{% endif %}
+
+<div class="grid-2">
+  <section class="card">
+    <h2>Top Detected Crop Conditions</h2>
+    {% if top_diseases %}
+    <table>
+      <thead><tr><th>Crop</th><th>Disease / Status</th><th>Scans</th></tr></thead>
+      <tbody>
+        {% for crop, disease, cnt in top_diseases %}
+        <tr><td>{{ crop }}</td><td>{{ disease }}</td><td><strong>{{ cnt }}</strong></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="muted small">No leaf scans recorded yet.</p>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h2>Newest Registered Users</h2>
+    {% if recent_users %}
+    <table>
+      <thead><tr><th>Name</th><th>Email</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for u in recent_users %}
+        <tr>
+          <td>{{ u.full_name }}</td>
+          <td>{{ u.email }}</td>
+          <td><span class="badge {{ 'badge-ok' if u.is_active_account else 'badge-danger' }}">{{ 'Active' if u.is_active_account else 'Suspended' }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="muted small">No users registered yet.</p>
+    {% endif %}
+  </section>
+</div>
+
+<section class="card">
+  <h2>Latest Leaf Scans</h2>
+  {% if recent_scans %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Leaf</th><th>User</th><th>Prediction</th><th>Confidence</th><th>Time (UTC)</th></tr></thead>
+      <tbody>
+        {% for s in recent_scans %}
+        <tr>
+          <td><img src="{{ url_for('media_file', kind='uploads', filename=s.image_filename) }}" class="thumb-sm" alt="leaf"></td>
+          <td>{{ s.user.email if s.user else 'N/A' }}</td>
+          <td>{{ s.crop_name }} &mdash; {{ s.disease_name }}</td>
+          <td><span class="badge {{ 'badge-ok' if not s.low_confidence else 'badge-warn' }}">{{ s.confidence }}%</span></td>
+          <td class="small muted">{{ s.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="muted small">No scans recorded yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,34 @@
+{% extends "admin_base.html" %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Disease &amp; Medicine Advisories (38 Classes)</h1>
+    <p class="muted small">Changes saved here update the User App's recommendations immediately.</p>
+  </div>
+</div>
+
+<form method="GET" action="{{ url_for('advisories') }}" class="filter-row">
+  <input type="search" name="q" value="{{ q }}" placeholder="Search crop, disease, or symptoms...">
+  <button type="submit" class="btn btn-primary">Search</button>
+  <a href="{{ url_for('advisories') }}" class="btn">Reset</a>
+</form>
+
+<section class="card">
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Crop</th><th>Disease</th><th>Pathogen</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody>
+        {% for a in advisories %}
+        <tr>
+          <td><strong>{{ a.crop }}</strong></td>
+          <td>{{ a.disease }}</td>
+          <td class="small">{{ a.pathogen_type }}</td>
+          <td><span class="badge {{ 'badge-ok' if a.is_healthy else 'badge-danger' }}">{{ 'Healthy' if a.is_healthy else 'Disease' }}</span></td>
+          <td><a href="{{ url_for('edit_advisory', adv_id=a.id) }}" class="btn btn-sm">Edit Medicine &amp; Advice</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

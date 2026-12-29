@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Recover Farmer ID &mdash; {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="auth-layout single">
+  <section class="auth-card card wide">
+    <span class="eyebrow">Account Recovery via Email OTP</span>
+    <h2>Forgot Farmer ID or Password?</h2>
+
+    {% if step == 'done' %}
+    <div class="alert alert-success">
+      <strong>Account Recovered!</strong> Your Unique Farmer ID is:
+      <div style="font-size:1.35rem; font-weight:800; margin-top:0.35rem;"><code>{{ recovered_uid }}</code></div>
+      {% if password_reset %}
+      <p class="small" style="margin:0.35rem 0 0;">Your password has also been updated.</p>
+      {% endif %}
+    </div>
+    <a href="{{ url_for('login') }}" class="btn btn-primary btn-full">Proceed to Sign In</a>
+
+    {% elif step == 'verify' %}
+    <p class="muted small">Enter the 6-digit OTP generated for <strong>{{ email }}</strong>.</p>
+    {% if dev_otp %}
+    <div class="alert alert-warning">
+      <strong>Recovery OTP (Local Mode):</strong> <strong><code>{{ dev_otp }}</code></strong> (valid for 10 minutes).
+    </div>
+    {% endif %}
+
+    <form action="{{ url_for('forgot_id') }}" method="POST" class="stack-form">
+      <input type="hidden" name="action" value="verify_otp">
+      <input type="hidden" name="email" value="{{ email }}">
+      <div class="field">
+        <label for="otp_code">6-Digit OTP</label>
+        <input type="text" id="otp_code" name="otp_code" maxlength="6" pattern="[0-9]{6}" required placeholder="Enter 6-digit OTP">
+      </div>
+      <div class="field">
+        <label for="new_password">New Password (Optional — leave blank to keep current)</label>
+        <input type="password" id="new_password" name="new_password" minlength="6" placeholder="Optional new password">
+      </div>
+      <button type="submit" class="btn btn-primary btn-full">Verify OTP &amp; Retrieve Farmer ID</button>
+    </form>
+
+    <form action="{{ url_for('resend_otp') }}" method="POST" style="margin-top:0.85rem; text-align:center;">
+      <input type="hidden" name="email" value="{{ email }}">
+      <input type="hidden" name="purpose" value="recover">
+      <button type="submit" class="btn btn-ghost btn-sm">Resend Recovery OTP</button>
+    </form>
+
+    {% else %}
+    <p class="muted small">Enter your registered email address. After OTP verification, we will display your Unique Farmer ID.</p>
+    <form action="{{ url_for('forgot_id') }}" method="POST" class="stack-form">
+      <input type="hidden" name="action" value="send_otp">
+      <div class="field">
+        <label for="email">Registered Email Address</label>
+        <input type="email" id="email" name="email" required value="{{ email or '' }}" placeholder="farmer@example.com">
+      </div>
+      <button type="submit" class="btn btn-primary btn-full">Send Recovery OTP</button>
+    </form>
+    {% endif %}
+
+    <p class="auth-switch muted small">
+      Remembered your credentials? <a href="{{ url_for('login') }}">Back to Sign In</a>
+    </p>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}{{ portal_title }}{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='admin.css') }}">
+</head>
+<body>
+  <div class="admin-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon">🛡️</div>
+        <div>
+          <strong>{{ portal_title }}</strong>
+          <span>Standalone Operations</span>
+        </div>
+      </div>
+
+      <nav class="side-nav">
+        <a href="{{ url_for('dashboard') }}" class="{% if request.endpoint == 'dashboard' %}active{% endif %}">Overview Dashboard</a>
+        <a href="{{ url_for('users') }}" class="{% if request.endpoint == 'users' %}active{% endif %}">Users &amp; Accounts</a>
+        <a href="{{ url_for('scans') }}" class="{% if request.endpoint == 'scans' %}active{% endif %}">Leaf Scans &amp; Exports</a>
+        <a href="{{ url_for('advisories') }}" class="{% if request.endpoint in ['advisories', 'edit_advisory'] %}active{% endif %}">Medicine &amp; Advisories</a>
+        <a href="{{ url_for('chats') }}" class="{% if request.endpoint == 'chats' %}active{% endif %}">AI Agronomist Logs</a>
+        <a href="{{ url_for('admin_settings') }}" class="{% if request.endpoint == 'admin_settings' %}active{% endif %}">Admin Settings</a>
+      </nav>
+
+      <div class="side-footer">
+        <div><strong>{{ current_user.full_name }}</strong></div>
+        <div>{{ current_user.email }}</div>
+        <div style="margin-top:0.4rem;">
+          Gemini Key:
+          <span class="badge {{ 'badge-ok' if system_gemini_ready else 'badge-warn' }}">
+            {{ 'Active' if system_gemini_ready else 'Not Set' }}
+          </span>
+        </div>
+        <form action="{{ url_for('admin_logout') }}" method="POST">
+          <button type="submit" class="btn-side-logout">Sign Out</button>
+        </form>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for cat, msg in messages %}
+            <div class="alert alert-{{ 'error' if cat == 'error' else ('warning' if cat == 'warning' else 'success') }}">{{ msg }}</div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</body>
+</html>

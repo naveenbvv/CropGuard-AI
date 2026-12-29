@@ -1,0 +1,252 @@
+{% extends "base.html" %}
+{% block title %}{{ scan.crop_name }} - {{ scan.disease_name }} &mdash; {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-top-actions no-print">
+  <a href="{{ url_for('index') }}" class="btn btn-outline btn-sm">&larr; Scan Another Leaf</a>
+  <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+    <button type="button" class="btn btn-outline btn-sm" id="speakReportBtn" data-lang="{{ active_language }}">🔊 Listen / ಕೇಳಿ</button>
+    <a href="{{ url_for('tools') }}" class="btn btn-outline btn-sm">Tank Mix Calculator</a>
+    <button type="button" class="btn btn-outline btn-sm" onclick="window.print()">Print Report</button>
+    <a href="{{ url_for('history') }}" class="btn btn-ghost btn-sm">All Scan History</a>
+  </div>
+</div>
+
+<section class="card result-card" id="diagnosisReportText">
+  <div class="result-header">
+    <div>
+      <span class="eyebrow">Leaf Diagnosis &amp; Medicine Summary</span>
+      <h1>
+        {% if scan.is_healthy %}
+          This is a {{ crop_label(scan.crop_name) }} leaf &mdash; Healthy Foliage
+        {% else %}
+          This is a {{ crop_label(scan.crop_name) }} leaf &mdash; Disease: {{ scan.disease_name }}
+        {% endif %}
+      </h1>
+      <p class="muted small">
+        {% if not scan.is_healthy %}Caused by: <strong>{{ rec.pathogen_type }}</strong> &bull; {% endif %}
+        Confidence: <strong>{{ scan.confidence }}%</strong> &bull; {{ scan.created_at.strftime('%d %b %Y, %H:%M') }}
+      </p>
+    </div>
+    <div class="status-group" style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+      {% if scan.is_healthy %}
+      <span class="badge badge-healthy">Healthy</span>
+      {% else %}
+      <span class="badge badge-disease">Disease Detected</span>
+      {% endif %}
+      <span class="badge {{ 'badge-healthy' if rec.urgency_level == 'ok' else ('badge-disease' if rec.urgency_level == 'high' else 'badge-warn') }}">
+        {{ rec.urgency }}
+      </span>
+    </div>
+  </div>
+
+  <div class="plain-verdict-banner {{ 'verdict-ok' if scan.is_healthy else 'verdict-alert' }}">
+    {% if scan.is_healthy %}
+      <strong>Summary:</strong> This is a healthy <strong>{{ scan.crop_name }}</strong> leaf. No chemical medicine is needed—continue routine watering and monitoring.
+    {% else %}
+      <strong>Summary:</strong> This is a <strong>{{ scan.crop_name }}</strong> leaf affected by <strong>{{ scan.disease_name }}</strong> ({{ rec.pathogen_type }}).
+      <strong>Medicines:</strong> {{ rec.pesticide_suggestions[0] }}
+    {% endif %}
+  </div>
+
+  {% if weather and weather.available and not scan.is_healthy %}
+  <div class="weather-inline weather-{{ weather.spray_level }}">
+    <strong>Spray Weather ({{ weather.location }}): {{ weather.spray_status }}</strong> &mdash;
+    <span class="small">{{ weather.spray_reason }} ({{ weather.temp_c }}°C, Humidity {{ weather.humidity }}%, Rain Risk {{ weather.max_rain_prob_24h }}%)</span>
+  </div>
+  {% endif %}
+
+  {% if scan.low_confidence %}
+  <div class="alert alert-warning">
+    <strong>Low Confidence Alert ({{ scan.confidence }}%):</strong>
+    The photo may have background clutter, dim lighting, or show a crop/condition outside the 14 supported crops.
+    Review the AI Vision Second-Opinion below or re-upload a tightly cropped single-leaf close-up.
+  </div>
+  {% endif %}
+
+  <!-- Visuals: Uploaded Leaf + Grad-CAM Heatmap + Confidence -->
+  <div class="visual-diagnosis-grid">
+    <div class="visual-card">
+      <span class="muted small">Uploaded Leaf Photo</span>
+      <img src="{{ url_for('static', filename='uploads/' ~ scan.image_filename) }}" alt="Uploaded crop leaf">
+    </div>
+
+    {% if scan.gradcam_filename %}
+    <div class="visual-card">
+      <span class="muted small">Grad-CAM Attention Heatmap (Where AI Looked)</span>
+      <img src="{{ url_for('static', filename='gradcam/' ~ scan.gradcam_filename) }}" alt="Grad-CAM disease heatmap">
+    </div>
+    {% endif %}
+
+    <div class="confidence-panel">
+      <div class="confidence-top">
+        <span>CNN Model Confidence</span>
+        <strong>{{ scan.confidence }}%</strong>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill {% if scan.low_confidence %}fill-warn{% elif scan.is_healthy %}fill-ok{% else %}fill-alert{% endif %}"
+             style="width: {{ scan.confidence }}%;"></div>
+      </div>
+
+      <h3 class="top3-heading">Top Predicted Candidates</h3>
+      <ul class="top3-list">
+        {% for item in top_predictions %}
+        <li>
+          <span>{{ item.crop }} &mdash; {{ item.disease }}</span>
+          <strong>{{ item.confidence }}%</strong>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  <!-- AI Vision Second Opinion & Further Steps (Gemini / OpenAI) -->
+  {% if ai_summary and ai_summary.available %}
+  <div class="ai-panel">
+    <div class="ai-panel-head">
+      <div>
+        <span class="eyebrow">AI Agronomist Vision &amp; Action Plan ({{ ai_summary.provider|upper }})</span>
+        <h3>AI Verification: {{ ai_summary.suggested_crop }} &mdash; {{ ai_summary.suggested_disease }}</h3>
+      </div>
+      {% if ai_summary.urgency %}
+      <span class="badge {{ 'badge-disease' if ai_summary.urgency == 'High' else 'badge-healthy' }}">
+        Urgency: {{ ai_summary.urgency }}
+      </span>
+      {% endif %}
+    </div>
+
+    {% if not ai_summary.is_supported_leaf %}
+    <div class="alert alert-warning">
+      <strong>Unsupported Leaf Notice:</strong> AI Vision noticed this photo may not be one of the 14 supported crop leaves or is unclear. Verify the leaf species before applying treatments.
+    </div>
+    {% endif %}
+
+    <p><strong>Visual Assessment:</strong> {{ ai_summary.visual_assessment }}</p>
+    <p><strong>Recommended Medicine / Control Summary:</strong> {{ ai_summary.medicine_guidance }}</p>
+    {% if ai_summary.further_steps %}
+    <div>
+      <strong>What To Do Further (Step-by-Step):</strong>
+      <ol class="steps-ol">
+        {% for step in ai_summary.further_steps %}
+        <li>{{ step }}</li>
+        {% endfor %}
+      </ol>
+    </div>
+    {% endif %}
+  </div>
+  {% elif ai_configured %}
+  <div class="ai-panel" id="asyncAiVisionBox" data-endpoint="{{ url_for('scan_ai_vision', scan_id=scan.id) }}">
+    <div class="ai-panel-head">
+      <div>
+        <span class="eyebrow">AI Agronomist Vision &amp; Action Plan</span>
+        <h3 id="asyncAiHeading">Generating AI Vision second-opinion &amp; step-by-step plan...</h3>
+      </div>
+      <div class="typing-dots" id="asyncAiDots"><span></span><span></span><span></span></div>
+    </div>
+    <div id="asyncAiBody" class="small muted">Inspecting leaf lesions with Gemini Vision...</div>
+  </div>
+  {% endif %}
+
+  <!-- Structured Knowledge Base Recommendations -->
+  <div class="recommendation-grid">
+    <div class="rec-block">
+      <h3>Observed Symptoms</h3>
+      <p>{{ rec.symptoms }}</p>
+    </div>
+
+    <div class="rec-block">
+      <h3>Immediate Treatment &amp; Care</h3>
+      <ul>
+        {% for step in rec.treatment_guidance %}
+        <li>{{ step }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div class="rec-block">
+      <h3>Organic &amp; Low-Cost Options</h3>
+      <ul>
+        {% for org in rec.organic_remedies %}
+        <li>{{ org }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div class="rec-block">
+      <h3>Preventive Measures (Long-Term)</h3>
+      <ul>
+        {% for item in rec.preventive_measures %}
+        <li>{{ item }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div class="rec-block rec-chemical">
+      <h3>Recommended Medicines / Active Ingredients</h3>
+      <ul>
+        {% for chem in rec.pesticide_suggestions %}
+        <li>{{ chem }}</li>
+        {% endfor %}
+      </ul>
+      <p class="chemical-disclaimer">
+        <strong>Safety &amp; Label Notice:</strong> {{ rec.disclaimer_chemical }}
+        <a href="{{ url_for('tools') }}" style="color:#78350f; font-weight:700;">Open Tank Mix Calculator &rarr;</a>
+      </p>
+    </div>
+  </div>
+
+  <!-- Field Notes -->
+  <form action="{{ url_for('update_scan_notes', scan_id=scan.id) }}" method="POST" class="notes-form no-print">
+    <label for="user_notes"><strong>My Field Notes</strong></label>
+    <div class="notes-row">
+      <input type="text" id="user_notes" name="user_notes" value="{{ scan.user_notes or '' }}"
+             placeholder="Add plot number, weather notes, or treatment applied...">
+      <button type="submit" class="btn btn-outline btn-sm">Save Note</button>
+    </div>
+  </form>
+</section>
+
+<!-- Interactive AI Agronomist Follow-Up Chat -->
+<section class="card chat-card no-print">
+  <div class="chat-head">
+    <div>
+      <h2>Ask AI Agronomist About This Leaf ({{ ui.nav_chatbot }})</h2>
+      <p class="muted small">Ask follow-up questions about medicine timing, organic options, rain precautions, or language translation ({{ current_user.preferred_language }}).</p>
+    </div>
+  </div>
+
+  <div class="wispr-dock" id="voiceBar" data-lang="{{ active_language }}">
+    <button type="button" id="wisprToggleBtn" class="wispr-pill" aria-pressed="false" {% if not ai_configured %}disabled{% endif %}>
+      <span class="wispr-dot"></span>
+      <span class="wispr-bars" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></span>
+      <span id="wisprBtnText">🎙 Tap to Speak</span>
+    </button>
+    <div class="wispr-controls-right">
+      <button type="button" class="wispr-mini-btn" id="autoVoiceToggle" aria-pressed="false">🔇 Voice Reply</button>
+      <button type="button" class="wispr-mini-btn hidden" id="stopSpeakBtn">⏹ Stop</button>
+    </div>
+  </div>
+  <p id="voiceStateText" class="wispr-live-transcript muted small hidden"></p>
+
+  <div id="chatLog" class="chat-log">
+    {% if chats %}
+      {% for msg in chats %}
+      <div class="chat-bubble chat-{{ msg.role }}">
+        <span class="chat-role">{{ 'You' if msg.role == 'user' else 'CropGuard AI' }}</span>
+        <div class="chat-text" data-raw="{{ msg.message }}">{{ msg.message }}</div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <p class="muted small" id="chatEmpty">Ask a follow-up question or tap 🎙 Tap to Speak.</p>
+    {% endif %}
+  </div>
+
+  <form id="chatForm" data-endpoint="{{ url_for('scan_chat', scan_id=scan.id) }}" data-lang="{{ active_language }}" class="chat-input-row">
+    <input type="text" id="chatInput" placeholder="{{ ui.chatbot_placeholder }}" {% if not ai_configured %}disabled{% endif %}>
+    <button type="submit" class="btn btn-primary" id="chatSendBtn" data-label="{{ ui.send_btn }}" {% if not ai_configured %}disabled{% endif %}>{{ ui.send_btn }}</button>
+  </form>
+  {% if not ai_configured %}
+  <p class="muted small" style="margin-top:0.5rem;">AI Assistant is currently disabled by administrator.</p>
+  {% endif %}
+</section>
+{% endblock %}

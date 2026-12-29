@@ -1,0 +1,172 @@
+{% extends "admin_base.html" %}
+{% block content %}
+<div class="page-head">
+  <h1>Administrator, Weather API &amp; AI Configuration</h1>
+</div>
+
+<section class="card">
+  <h2>System AI Provider, Weather API Key &amp; Email OTP (Admin Only)</h2>
+  <p class="muted small">
+    AI Key: {% if has_key %}<code>{{ masked_key }}</code>{% else %}<strong>Not set</strong>{% endif %}
+    &bull;
+    Weather API Key: {% if has_weather_key %}<code>{{ masked_w_key }}</code> (OpenWeatherMap){% else %}<em>Using built-in live Open-Meteo (add OpenWeatherMap key optionally)</em>{% endif %}
+  </p>
+
+  <form method="POST">
+    <input type="hidden" name="action" value="ai_config">
+    <div class="grid-2">
+      <div class="field">
+        <label for="ai_provider">AI Provider</label>
+        <select id="ai_provider" name="ai_provider">
+          <option value="gemini" {% if sys_cfg.ai_provider == 'gemini' %}selected{% endif %}>Google Gemini</option>
+          <option value="openai" {% if sys_cfg.ai_provider == 'openai' %}selected{% endif %}>OpenAI</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="ai_api_key">AI API Key (Leave blank to keep existing)</label>
+        <input type="password" id="ai_api_key" name="ai_api_key" autocomplete="new-password" data-lpignore="true" placeholder="Paste Gemini or OpenAI key to update...">
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="field">
+        <label for="weather_api_key">Weather API Key (OpenWeatherMap)</label>
+        <input type="password" id="weather_api_key" name="weather_api_key" autocomplete="new-password" data-lpignore="true" placeholder="Paste OpenWeatherMap API key (optional)...">
+      </div>
+      <div class="field">
+        <label for="smtp_host">SMTP Host (For Email OTP Delivery, Optional)</label>
+        <input type="text" id="smtp_host" name="smtp_host" value="{{ sys_cfg.smtp_host or '' }}" autocomplete="off" placeholder="e.g., smtp.gmail.com">
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="field">
+        <label for="smtp_port">SMTP Port</label>
+        <input type="number" id="smtp_port" name="smtp_port" value="{{ sys_cfg.smtp_port or 587 }}">
+      </div>
+      <div class="field">
+        <label for="smtp_user">SMTP Email Username</label>
+        <input type="text" id="smtp_user" name="smtp_user" value="{{ sys_cfg.smtp_user or '' }}" autocomplete="off" placeholder="noreply@yourdomain.com">
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="smtp_password">SMTP App Password (Leave blank to keep existing)</label>
+      <input type="password" id="smtp_password" name="smtp_password" autocomplete="new-password" data-lpignore="true" placeholder="SMTP password / app password">
+    </div>
+
+    <div style="display:flex; gap:1.2rem; flex-wrap:wrap; margin-bottom:0.9rem;">
+      <label style="display:flex; align-items:center; gap:0.4rem; font-size:0.88rem;">
+        <input type="checkbox" name="enable_ai_assistant" {% if sys_cfg.enable_ai_assistant %}checked{% endif %}>
+        <span>Enable AI Vision &amp; Chatbot across the User App</span>
+      </label>
+      {% if sys_cfg.ai_api_key %}
+      <label style="display:flex; align-items:center; gap:0.4rem; font-size:0.88rem;">
+        <input type="checkbox" name="clear_api_key" value="1">
+        <span>Clear saved AI DB key</span>
+      </label>
+      {% endif %}
+      {% if sys_cfg.weather_api_key %}
+      <label style="display:flex; align-items:center; gap:0.4rem; font-size:0.88rem;">
+        <input type="checkbox" name="clear_weather_key" value="1">
+        <span>Clear saved Weather API key</span>
+      </label>
+      {% endif %}
+    </div>
+
+    <div style="display:flex; gap:0.6rem; align-items:center; flex-wrap:wrap;">
+      <button type="submit" class="btn btn-primary">Save All System Settings</button>
+      <button type="button" class="btn" id="adminTestAiBtn">Test AI Connection</button>
+      <button type="button" class="btn" id="adminTestWeatherBtn">Test Weather API</button>
+      <button type="button" class="btn" id="adminTestSmtpBtn">Send Test OTP Email</button>
+      <span id="adminTestAiMsg" class="small muted"></span>
+    </div>
+  </form>
+</section>
+
+<div class="grid-2">
+  <section class="card">
+    <h2>Change My Password</h2>
+    <form method="POST">
+      <input type="hidden" name="action" value="password">
+      <div class="field"><label>Current Password</label><input type="password" name="current_password" required></div>
+      <div class="field"><label>New Password (min 6 chars)</label><input type="password" name="new_password" minlength="6" required></div>
+      <button type="submit" class="btn btn-primary">Update Password</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Add Administrator Account</h2>
+    <form method="POST">
+      <input type="hidden" name="action" value="add_admin">
+      <div class="field"><label>Username</label><input type="text" name="username" required></div>
+      <div class="field"><label>Full Name</label><input type="text" name="full_name" required></div>
+      <div class="field"><label>Email</label><input type="email" name="email" required></div>
+      <div class="field"><label>Password</label><input type="password" name="password" minlength="6" required></div>
+      <button type="submit" class="btn btn-primary">Create Admin</button>
+    </form>
+  </section>
+</div>
+
+<section class="card">
+  <h2>Existing Administrators</h2>
+  <table>
+    <thead><tr><th>Username</th><th>Full Name</th><th>Email</th><th>Created</th></tr></thead>
+    <tbody>
+      {% for a in admins %}
+      <tr>
+        <td>{{ a.username }}</td>
+        <td>{{ a.full_name }}</td>
+        <td>{{ a.email }}</td>
+        <td class="small muted">{{ a.created_at.strftime('%Y-%m-%d') }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<script>
+document.getElementById("adminTestAiBtn")?.addEventListener("click", async () => {
+  const out = document.getElementById("adminTestAiMsg");
+  out.textContent = "Testing AI connection...";
+  try {
+    const res = await fetch("{{ url_for('test_ai_config') }}", { method: "POST" });
+    const data = await res.json();
+    out.textContent = data.message || (data.ok ? "Connected" : "Failed");
+    out.style.color = data.ok ? "#15803d" : "#b91c1c";
+  } catch (e) {
+    out.textContent = "Request failed.";
+  }
+});
+document.getElementById("adminTestWeatherBtn")?.addEventListener("click", async () => {
+  const out = document.getElementById("adminTestAiMsg");
+  out.textContent = "Testing Weather API...";
+  try {
+    const res = await fetch("{{ url_for('test_weather_config') }}", { method: "POST" });
+    const data = await res.json();
+    out.textContent = data.message || (data.ok ? "Weather OK" : "Failed");
+    out.style.color = data.ok ? "#15803d" : "#b91c1c";
+  } catch (e) {
+    out.textContent = "Weather check failed.";
+  }
+});
+document.getElementById("adminTestSmtpBtn")?.addEventListener("click", async () => {
+  const out = document.getElementById("adminTestAiMsg");
+  const target = prompt("Enter email address to send a test OTP email:", "{{ current_user.email }}");
+  if (!target) return;
+  out.textContent = "Sending test email...";
+  try {
+    const res = await fetch("{{ url_for('test_smtp_config') }}", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: target }),
+    });
+    const data = await res.json();
+    out.textContent = data.message || (data.ok ? "Email sent!" : "Failed");
+    out.style.color = data.ok ? "#15803d" : "#b91c1c";
+  } catch (e) {
+    out.textContent = "SMTP check failed.";
+  }
+});
+</script>
+{% endblock %}

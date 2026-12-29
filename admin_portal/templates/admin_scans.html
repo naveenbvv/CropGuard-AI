@@ -1,0 +1,66 @@
+{% extends "admin_base.html" %}
+{% block content %}
+<div class="page-head">
+  <h1>User Leaf Scans &amp; Diagnostics</h1>
+  <a href="{{ url_for('export_scans_csv') }}" class="btn btn-primary">Export CSV</a>
+</div>
+
+<form method="GET" action="{{ url_for('scans') }}" class="filter-row">
+  <select name="crop">
+    <option value="">All Crops</option>
+    {% for c in crops %}
+    <option value="{{ c }}" {% if crop_q == c %}selected{% endif %}>{{ c }}</option>
+    {% endfor %}
+  </select>
+  <select name="filter">
+    <option value="">All Scans</option>
+    <option value="diseased" {% if filter_q == 'diseased' %}selected{% endif %}>Diseased Only</option>
+    <option value="low_conf" {% if filter_q == 'low_conf' %}selected{% endif %}>Low Confidence</option>
+    <option value="flagged" {% if filter_q == 'flagged' %}selected{% endif %}>Flagged for Review</option>
+  </select>
+  <button type="submit" class="btn btn-primary">Filter</button>
+  <a href="{{ url_for('scans') }}" class="btn">Reset</a>
+</form>
+
+<section class="card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Leaf</th><th>Grad-CAM</th><th>User</th><th>Crop &amp; Disease</th><th>Conf.</th><th>Notes</th><th>Flag</th><th>Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for s in scans %}
+        <tr>
+          <td><img src="{{ url_for('media_file', kind='uploads', filename=s.image_filename) }}" class="thumb-sm" alt="leaf"></td>
+          <td>
+            {% if s.gradcam_filename %}
+            <img src="{{ url_for('media_file', kind='gradcam', filename=s.gradcam_filename) }}" class="thumb-sm" alt="gradcam">
+            {% else %}—{% endif %}
+          </td>
+          <td class="small">{{ s.user.email if s.user else 'N/A' }}</td>
+          <td>
+            <strong>{{ s.crop_name }}</strong><br>
+            <span class="small">{{ s.disease_name }}</span>
+          </td>
+          <td><span class="badge {{ 'badge-warn' if s.low_confidence else 'badge-ok' }}">{{ s.confidence }}%</span></td>
+          <td class="small">{{ s.user_notes or '—' }}</td>
+          <td>
+            {% if s.flagged_by_admin %}<span class="badge badge-danger">Flagged</span>{% else %}—{% endif %}
+          </td>
+          <td style="display:flex; gap:0.4rem;">
+            <form action="{{ url_for('toggle_flag_scan', scan_id=s.id) }}" method="POST">
+              <button type="submit" class="btn btn-sm">{{ 'Unflag' if s.flagged_by_admin else 'Flag' }}</button>
+            </form>
+            <form action="{{ url_for('delete_scan', scan_id=s.id) }}" method="POST" onsubmit="return confirm('Delete scan?');">
+              <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="muted">No scans match your filter.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Verify OTP &mdash; {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="auth-layout single">
+  <section class="auth-card card wide">
+    <span class="eyebrow">Step 2 of 2 &bull; Email OTP Verification</span>
+    <h2>Enter 6-Digit Verification OTP</h2>
+    <p class="muted small">Verifying account for <strong>{{ email }}</strong>. Once verified, you will receive your Unique Farmer ID.</p>
+
+    {% if dev_otp %}
+    <div class="alert alert-warning">
+      <strong>Verification Code (Local Mode):</strong> Use OTP <strong><code>{{ dev_otp }}</code></strong> (valid for 10 minutes).
+      <span class="small muted">Configure SMTP in Admin Settings to send OTPs to real email inboxes.</span>
+    </div>
+    {% endif %}
+
+    <form action="{{ url_for('verify_otp') }}" method="POST" class="stack-form">
+      <input type="hidden" name="email" value="{{ email }}">
+      <div class="field">
+        <label for="otp_code">6-Digit OTP Code</label>
+        <input type="text" id="otp_code" name="otp_code" maxlength="6" pattern="[0-9]{6}" required placeholder="Enter 6-digit OTP" style="font-size:1.15rem; letter-spacing:0.2rem; text-align:center;">
+      </div>
+      <button type="submit" class="btn btn-primary btn-full">Verify OTP &amp; Activate Farmer ID</button>
+    </form>
+
+    <form action="{{ url_for('resend_otp') }}" method="POST" style="margin-top:0.85rem; text-align:center;">
+      <input type="hidden" name="email" value="{{ email }}">
+      <input type="hidden" name="purpose" value="register">
+      <button type="submit" class="btn btn-ghost btn-sm">Resend OTP</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

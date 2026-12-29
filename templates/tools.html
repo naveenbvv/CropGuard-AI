@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}{{ ui.nav_tools }} &mdash; {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="hero-card compact">
+  <div>
+    <span class="eyebrow">Field Utilities</span>
+    <h1>{{ ui.nav_tools }}</h1>
+  </div>
+</section>
+
+<div class="tools-grid">
+  <!-- 1. Live Spray & Rain Advisory -->
+  <section class="card">
+    <h2>🌦 Live Spray &amp; Rain Advisory</h2>
+    <form method="GET" action="{{ url_for('tools') }}" class="notes-row" style="margin-bottom:0.85rem; flex-wrap:wrap;">
+      <select name="location" class="select-input" style="flex:1;" onchange="this.form.submit()">
+        <option value="">-- Quick Pick Karnataka District --</option>
+        {% for d in karnataka_districts %}
+        {% set loc_val = d ~ ', Karnataka, India' %}
+        <option value="{{ loc_val }}" {% if d.lower() in (queried_location or '').lower() %}selected{% endif %}>{{ d }}, Karnataka</option>
+        {% endfor %}
+      </select>
+      <input type="text" name="location_custom" id="customLocInput" placeholder="Or type any town in India..." style="flex:1;">
+      <button type="submit" class="btn btn-primary btn-sm" onclick="const c=document.getElementById('customLocInput').value.trim(); if(c){this.form.querySelector('select').disabled=true; document.getElementById('customLocInput').name='location';}">Check</button>
+    </form>
+
+    {% if weather and weather.available %}
+    <div class="weather-box weather-{{ weather.spray_level }}">
+      <div class="weather-head">
+        <strong>{{ weather.icon }} {{ weather.location }} &mdash; {{ weather.condition }}</strong>
+        <span class="badge {{ 'badge-healthy' if weather.spray_level == 'ok' else ('badge-disease' if weather.spray_level == 'danger' else 'badge-warn') }}">
+          {{ weather.spray_status }}
+        </span>
+      </div>
+      <p class="small" style="margin:0.4rem 0;">
+        <strong>{{ weather.rain_status_text }}</strong> &bull; {{ weather.spray_reason }}
+      </p>
+      <div class="weather-metrics">
+        <span>🌡 {{ weather.temp_c }}°C</span>
+        <span>☁️ {{ weather.cloud_cover }}% clouds</span>
+        <span>💧 {{ weather.humidity }}% humidity</span>
+        <span>🌬 {{ weather.wind_kmh }} km/h</span>
+        <span>🌧 {{ weather.max_rain_prob_24h }}% rain ({{ weather.total_rain_24h }} mm)</span>
+      </div>
+    </div>
+    {% else %}
+    <div class="alert alert-warning" style="margin-bottom:0;">
+      {{ weather.reason if weather else 'Select a district or enter a town to check live spray weather.' }}
+    </div>
+    {% endif %}
+  </section>
+
+  <!-- 2. Sprayer Tank Mix Calculator -->
+  <section class="card">
+    <h2>🧪 Sprayer Tank Mix Calculator</h2>
+    <div class="stack-form">
+      <div class="form-row-2">
+        <div class="field">
+          <label for="calcRate">Label Dose / Liter</label>
+          <input type="number" id="calcRate" step="0.1" min="0" value="2.0">
+        </div>
+        <div class="field">
+          <label for="calcUnit">Unit</label>
+          <select id="calcUnit">
+            <option value="ml">ml</option>
+            <option value="g">grams</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row-2">
+        <div class="field">
+          <label for="calcTank">Tank Size</label>
+          <select id="calcTank">
+            <option value="15">15 L (Knapsack)</option>
+            <option value="16" selected>16 L (Battery)</option>
+            <option value="20">20 L</option>
+            <option value="200">200 L (Drum)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="calcCount">Tanks</label>
+          <input type="number" id="calcCount" min="1" max="50" value="1">
+        </div>
+      </div>
+      <div id="calcResultBox" class="calc-result">
+        <div>Per Tank: <strong id="calcPerTank">32.0 ml</strong></div>
+        <div>Total: <strong id="calcTotalProd">32.0 ml</strong> in <strong id="calcTotalWater">16 L</strong> water</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Nutrient Deficiency Checker -->
+  <section class="card">
+    <h2>🌿 Nutrient Deficiency Checker</h2>
+    <div class="field">
+      <label for="deficiencySelect">What do the yellow leaves look like?</label>
+      <select id="deficiencySelect" class="select-input full-width">
+        <option value="nitrogen">Bottom leaves uniformly pale yellow</option>
+        <option value="magnesium">Yellowing between green veins on older leaves</option>
+        <option value="iron">Top young leaves yellow with green veins</option>
+        <option value="potassium">Brown scorched leaf outer edges</option>
+        <option value="water">Wilting / yellowing in soggy wet soil</option>
+      </select>
+    </div>
+    <div id="deficiencyAdvice" class="deficiency-box">
+      <strong id="defTitle">Possible Nitrogen (N) Deficiency</strong>
+      <p id="defDesc" class="small" style="margin:0.3rem 0;">Fungicides will NOT fix this. Plants move nitrogen from old leaves to new shoots.</p>
+      <p id="defAction" class="small" style="margin:0;"><strong>Next Step:</strong> Apply compost/vermicompost or recommended nitrogen after soil check.</p>
+    </div>
+  </section>
+
+  <!-- 4. Farmer Helpline -->
+  <section class="card">
+    <h2>📞 Farmer Helpline (ಕಿಸಾನ್ ಸಹಾಯವಾಣಿ)</h2>
+    <div class="helpline-banner">
+      <span class="eyebrow">Toll-Free India</span>
+      <strong style="display:block; font-size:1.35rem;">1800-180-1551</strong>
+      <span class="small">Daily 6 AM – 10 PM &bull; Kannada, English, Hindi</span>
+    </div>
+    <ul class="small" style="padding-left:1.1rem; margin:0.85rem 0 0;">
+      <li>Carry 2–3 fresh infected leaves in a paper bag to your nearest KVK or RSK.</li>
+      <li>Show your printed CropGuard diagnosis report for faster guidance.</li>
+    </ul>
+  </section>
+</div>
+{% endblock %}

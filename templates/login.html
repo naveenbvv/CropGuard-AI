@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Sign In &mdash; {{ app_name }}{% endblock %}
+{% block body_class %}auth-bg-page{% endblock %}
+
+{% block content %}
+<div class="auth-center-stage">
+  <section class="glass-login-card">
+    <div class="glass-pill-badge">🚜 FARMER SIGN IN</div>
+    <h1 class="glass-title">Welcome Back</h1>
+    <p class="glass-sub">Sign in using your Unique Farmer ID (<code>CGF-...</code>) or registered Email.</p>
+
+    <form action="{{ url_for('login') }}" method="POST" class="stack-form">
+      <div class="field">
+        <label for="identifier">Farmer ID or Email Address</label>
+        <div class="icon-input-wrap">
+          <span class="input-icon" aria-hidden="true">🪪</span>
+          <input type="text" id="identifier" name="identifier" required placeholder="e.g., CGF-2026-0001 or name@example.com" autocomplete="username">
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="password">Password</label>
+        <div class="icon-input-wrap">
+          <span class="input-icon" aria-hidden="true">🔒</span>
+          <input type="password" id="password" name="password" required placeholder="Enter your password" autocomplete="current-password">
+          <button type="button" class="pw-eye-btn" id="togglePwBtn" aria-label="Show or hide password">👁</button>
+        </div>
+      </div>
+
+      <div class="login-meta-row">
+        <label class="checkbox-label">
+          <input type="checkbox" name="remember_me" value="1" checked>
+          <span>Remember me</span>
+        </label>
+        <a href="{{ url_for('forgot_id') }}" class="forgot-link">Forgot Farmer ID or Password? (OTP)</a>
+      </div>
+
+      <button type="submit" class="btn btn-emerald btn-full">Sign In &rarr;</button>
+    </form>
+
+    <p class="glass-bottom-link">
+      New farmer? <a href="{{ url_for('register') }}">Register with OTP</a>
+    </p>
+  </section>
+</div>
+
+<script>
+document.getElementById("togglePwBtn")?.addEventListener("click", () => {
+  const pw = document.getElementById("password");
+  if (pw) pw.type = pw.type === "password" ? "text" : "password";
+});
+</script>
+{% endblock %}

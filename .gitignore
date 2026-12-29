@@ -1,0 +1,16 @@
+.venv/
+.env
+.vscode/
+__pycache__/
+*.pyc
+*.log
+.mplconfig/
+.DS_Store
+Thumbs.db
+data/
+models/*.pth
+!models/crop_disease_cnn.pth
+static/uploads/*
+static/gradcam/*
+!static/uploads/.gitkeep
+!static/gradcam/.gitkeep

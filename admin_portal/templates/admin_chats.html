@@ -1,0 +1,28 @@
+{% extends "admin_base.html" %}
+{% block content %}
+<div class="page-head">
+  <h1>AI Agronomist Chat Logs</h1>
+</div>
+
+<section class="card">
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Time</th><th>User</th><th>Scan</th><th>Role</th><th>Provider</th><th>Message</th></tr></thead>
+      <tbody>
+        {% for c in logs %}
+        <tr>
+          <td class="small muted">{{ c.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+          <td class="small">{{ c.user.email if c.user else 'N/A' }}</td>
+          <td class="small">{% if c.scan %}{{ c.scan.crop_name }} - {{ c.scan.disease_name }}{% else %}—{% endif %}</td>
+          <td><span class="badge {{ 'badge-ok' if c.role == 'assistant' else 'badge-warn' }}">{{ c.role }}</span></td>
+          <td class="small">{{ c.provider }}</td>
+          <td class="small">{{ c.message[:260] }}{% if c.message|length > 260 %}...{% endif %}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="muted">No AI chat logs recorded yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

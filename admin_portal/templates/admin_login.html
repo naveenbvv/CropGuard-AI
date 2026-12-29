@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Sign In &mdash; {{ portal_title }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='admin.css') }}">
+</head>
+<body>
+  <div class="login-wrap">
+    <div class="login-box">
+      <h1 style="margin-top:0; font-size:1.35rem;">CropGuard Admin Console</h1>
+      <p class="muted small">Standalone administration portal connected to <code>data/cropguard.db</code>.</p>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for cat, msg in messages %}
+            <div class="alert alert-{{ 'error' if cat == 'error' else ('warning' if cat == 'warning' else 'success') }}">{{ msg }}</div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      <form action="{{ url_for('admin_login') }}" method="POST">
+        <div class="field">
+          <label for="email">Administrator Email</label>
+          <input type="email" id="email" name="email" required value="{{ default_email }}">
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input type="password" id="password" name="password" required placeholder="Enter admin password">
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Sign In to Admin Portal</button>
+      </form>
+      <p class="muted small" style="margin-top:1rem;">Default seeded credentials are in <code>.env</code> (<code>ADMIN_DEFAULT_EMAIL</code> / <code>ADMIN_DEFAULT_PASSWORD</code>).</p>
+    </div>
+  </div>
+</body>
+</html>

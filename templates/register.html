@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Farmer Registration &mdash; {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="auth-layout single">
+  <section class="auth-card card wide">
+    <span class="eyebrow">Step 1 of 2 &bull; OTP Verified Account</span>
+    <h2>Create Farmer Account</h2>
+    <p class="muted small">Register with your email to verify via 6-digit OTP and receive your Unique Farmer ID.</p>
+
+    <form action="{{ url_for('register') }}" method="POST" class="stack-form">
+      <div class="form-row-2">
+        <div class="field">
+          <label for="full_name">Full Name / ಹೆಸರು</label>
+          <input type="text" id="full_name" name="full_name" required placeholder="Your full name">
+        </div>
+        <div class="field">
+          <label for="email">Email Address (for OTP &amp; Recovery)</label>
+          <input type="email" id="email" name="email" required placeholder="farmer@example.com">
+        </div>
+      </div>
+
+      <div class="form-row-2">
+        <div class="field">
+          <label for="password">Password (min 6 characters)</label>
+          <input type="password" id="password" name="password" minlength="6" required placeholder="Create a password">
+        </div>
+        <div class="field">
+          <label for="preferred_language">Preferred Language / ಭಾಷೆ</label>
+          <select id="preferred_language" name="preferred_language">
+            {% for lang in supported_languages %}
+            <option value="{{ lang }}" {% if lang == 'Kannada + English' %}selected{% endif %}>{{ lang }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row-2">
+        <div class="field">
+          <label for="stateSelect">State</label>
+          <select id="stateSelect" name="state_name">
+            {% for st in indian_states %}
+            <option value="{{ st }}" {% if st == 'Karnataka' %}selected{% endif %}>{{ st }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field" id="kaDistrictWrap">
+          <label for="districtSelect">District (Karnataka / India)</label>
+          <select id="districtSelect" name="district_select">
+            <option value="">-- Select Karnataka District --</option>
+            {% for d in karnataka_districts %}
+            <option value="{{ d }}">{{ d }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row-2">
+        <div class="field">
+          <label for="districtCustom">Other District (If outside Karnataka)</label>
+          <input type="text" id="districtCustom" name="district_custom" placeholder="Enter your district if outside Karnataka">
+        </div>
+        <div class="field">
+          <label for="farm_location">Taluk / Village Note (Optional)</label>
+          <input type="text" id="farm_location" name="farm_location" placeholder="e.g., Srinivaspur Taluk">
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-full">Send Verification OTP</button>
+    </form>
+
+    <p class="auth-switch muted small">
+      Already have a Farmer ID? <a href="{{ url_for('login') }}">Sign in here</a>
+    </p>
+  </section>
+</div>
+{% endblock %}

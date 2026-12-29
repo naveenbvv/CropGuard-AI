@@ -1,0 +1,52 @@
+{% extends "admin_base.html" %}
+{% block content %}
+<div class="page-head">
+  <h1>User Account Management</h1>
+</div>
+
+<form method="GET" action="{{ url_for('users') }}" class="filter-row">
+  <input type="search" name="q" value="{{ q }}" placeholder="Search by name, email, or location...">
+  <button type="submit" class="btn btn-primary">Search</button>
+  <a href="{{ url_for('users') }}" class="btn">Reset</a>
+</form>
+
+<section class="card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Farmer ID</th><th>Full Name</th><th>Email</th><th>State / District</th><th>Language</th><th>OTP</th><th>Scans</th><th>Status</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+        <tr>
+          <td><code>{{ u.farmer_uid or ('#' ~ u.id) }}</code></td>
+          <td>{{ u.full_name }}</td>
+          <td>{{ u.email }}</td>
+          <td>{{ u.district_name or u.farm_location or '—' }}{% if u.state_name %} ({{ u.state_name }}){% endif %}</td>
+          <td>{{ u.preferred_language }}</td>
+          <td><span class="badge {{ 'badge-ok' if u.is_verified else 'badge-warn' }}">{{ 'Verified' if u.is_verified else 'Pending' }}</span></td>
+          <td>{{ u.scans|length }}</td>
+          <td>
+            <span class="badge {{ 'badge-ok' if u.is_active_account else 'badge-danger' }}">
+              {{ 'Active' if u.is_active_account else 'Suspended' }}
+            </span>
+          </td>
+          <td style="display:flex; gap:0.4rem;">
+            <form action="{{ url_for('toggle_user', user_id=u.id) }}" method="POST">
+              <button type="submit" class="btn btn-sm">{{ 'Suspend' if u.is_active_account else 'Activate' }}</button>
+            </form>
+            <form action="{{ url_for('delete_user', user_id=u.id) }}" method="POST" onsubmit="return confirm('Delete user and all their scans?');">
+              <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="9" class="muted">No matching users found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
