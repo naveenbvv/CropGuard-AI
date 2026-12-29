@@ -9,6 +9,8 @@ ENV HOME=/home/user \
     PATH=/home/user/.local/bin:$PATH \
     PYTHONUNBUFFERED=1 \
     MPLCONFIGDIR=/tmp/mplconfig \
+    MALLOC_ARENA_MAX=2 \
+    OMP_NUM_THREADS=1 \
     PORT=7860
 
 WORKDIR /home/user/app
